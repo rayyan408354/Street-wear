@@ -81,7 +81,6 @@ button:disabled{background:#888;cursor:not-allowed}
 
 <script>
 
-// CART AND PRODUCT DATA
 const CART_KEY = "streetwear_cart";
 
 let products = [];
@@ -89,7 +88,6 @@ let variants = [];
 let photos = [];
 let selections = [null, null, null];
 
-// HTML ESCAPE
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
  "&":"&amp;",
  "<":"&lt;",
@@ -98,12 +96,10 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
  "'":"&#39;"
 }[c]));
 
-// NORMALIZE COLOUR AND SIZE TEXT
 function normalize(value) {
  return String(value ?? "").trim().toLowerCase();
 }
 
-// GET AVAILABLE VARIANTS
 function getVariants(pid) {
  return variants.filter(v =>
   String(v.product_id) === String(pid) &&
@@ -111,7 +107,6 @@ function getVariants(pid) {
  );
 }
 
-// GET ALL AVAILABLE COLOURS
 function colorsFor(pid) {
  const colors = getVariants(pid)
   .map(v => String(v.color || "").trim())
@@ -122,7 +117,6 @@ function colorsFor(pid) {
  ).values()];
 }
 
-// GET SIZES FOR THE SELECTED COLOUR
 function sizesFor(pid, color) {
  return [...new Set(
   getVariants(pid)
@@ -132,7 +126,6 @@ function sizesFor(pid, color) {
  )];
 }
 
-// GET FIRST AVAILABLE VARIANT
 function firstAvailable(pid) {
  const v = getVariants(pid)[0];
 
@@ -142,9 +135,15 @@ function firstAvailable(pid) {
  } : null;
 }
 
-// GET PRODUCT IMAGE
-function imageFor(pid) {
- const p = photos.find(x =>
+// COLOUR-WISE PRODUCT IMAGE
+function imageFor(pid, color) {
+
+ const matchingPhoto = photos.find(x =>
+  String(x.product_id) === String(pid) &&
+  normalize(x.color) === normalize(color)
+ );
+
+ const firstPhoto = photos.find(x =>
   String(x.product_id) === String(pid)
  );
 
@@ -152,7 +151,10 @@ function imageFor(pid) {
   String(x.id) === String(pid)
  );
 
- return p?.image_url || prod?.image_url || "";
+ return matchingPhoto?.image_url ||
+        firstPhoto?.image_url ||
+        prod?.image_url ||
+        "";
 }
 
 // DISPLAY THREE PRODUCT SELECTIONS
@@ -187,7 +189,7 @@ function render() {
     <h2>T-SHIRT ${i+1}</h2>
 
     <img
-     src="${esc(selected ? imageFor(selected.id) : "")}"
+     src="${esc(selected ? imageFor(selected.id, s.color) : "")}"
      alt="Selected T-shirt"
      onerror="this.style.visibility='hidden'"
     >
@@ -295,7 +297,6 @@ function chooseProduct(i, id) {
 function chooseColor(i, color) {
 
  const s = selections[i];
-
  if (!s) return;
 
  const matchingSizes = sizesFor(s.productId, color);
@@ -349,7 +350,6 @@ async function addComboToBag() {
 
  try {
 
-  // FETCH FRESH STOCK FROM SUPABASE
   const { data: latestVariants, error } =
    await supabaseClient
     .from("product_variants")
@@ -357,7 +357,6 @@ async function addComboToBag() {
 
   if (error) throw error;
 
-  // CHECK EACH SELECTED VARIANT
   for (const s of selections) {
 
    const v = (latestVariants || []).find(v =>
@@ -374,7 +373,6 @@ async function addComboToBag() {
    }
   }
 
-  // PREPARE COMBO ITEMS
   const comboItems = selections.map(s => {
 
    const p = products.find(p =>
@@ -386,12 +384,11 @@ async function addComboToBag() {
     name: p.name,
     color: s.color,
     size: s.size,
-    image: imageFor(p.id)
+    image: imageFor(p.id, s.color)
    };
 
   });
 
-  // LOAD EXISTING CART
   let cart = [];
 
   try {
@@ -405,7 +402,6 @@ async function addComboToBag() {
    cart = [];
   }
 
-  // ADD COMBO
   cart.push({
    isCombo: true,
    name: "GUرOOR 3 T-SHIRT COMBO",
@@ -437,7 +433,7 @@ async function addComboToBag() {
  }
 }
 
-// LOAD PRODUCTS AND VARIANTS
+// LOAD PRODUCTS, VARIANTS AND COLOUR IMAGES
 async function loadCombo() {
 
  try {
@@ -454,18 +450,18 @@ async function loadCombo() {
 
    supabaseClient
     .from("product_images")
-    .select("product_id,image_url")
+    .select("product_id,image_url,color")
 
   ]);
 
   if (p.error) throw p.error;
   if (v.error) throw v.error;
+  if (im.error) throw im.error;
 
   products = p.data || [];
   variants = v.data || [];
   photos = im.data || [];
 
-  // SHOW ONLY PRODUCTS WITH AVAILABLE STOCK
   products = products.filter(p =>
    getVariants(p.id).length > 0
   );
@@ -489,7 +485,6 @@ async function loadCombo() {
  }
 }
 
-// START
 loadCombo();
 
 </script>
