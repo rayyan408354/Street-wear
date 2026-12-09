@@ -5,7 +5,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pick Any 3 | GUرOOR</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
 
@@ -52,7 +51,7 @@ button:disabled{background:#888;cursor:not-allowed}
 <section class="intro">
  <small>GUرOOR LIMITED STOCK OFFER</small>
  <h1>PICK ANY 3</h1>
- <p>Choose three different T-shirt designs and select a size for each.</p>
+ <p>Choose any 3 T-shirts. Mix designs, colours and sizes as you like.</p>
  <div class="price">₹1,300</div>
 </section>
 
@@ -67,11 +66,11 @@ button:disabled{background:#888;cursor:not-allowed}
  </div>
 
  <p style="color:#666;font-size:12px;line-height:1.5">
-  All three designs must be different. Availability is checked against your current product variants in Supabase.
+ Choose any combination of 3 T-shirts. Same design can be selected more than once. Stock availability will be checked before adding to bag.
  </p>
 
  <button id="add-combo" disabled onclick="addComboToBag()">
-  ADD 3 T-SHIRT COMBO TO BAG
+ ADD 3 T-SHIRT COMBO TO BAG
  </button>
 
  <p id="message" class="message" role="status"></p>
@@ -80,7 +79,6 @@ button:disabled{background:#888;cursor:not-allowed}
 </main>
 
 <script>
-
 const CART_KEY = "streetwear_cart";
 
 let products = [];
@@ -96,74 +94,67 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
  "'":"&#39;"
 }[c]));
 
-function normalize(value) {
- return String(value ?? "").trim().toLowerCase();
+function same(a,b){
+ return String(a ?? "").trim().toLowerCase() ===
+        String(b ?? "").trim().toLowerCase();
 }
 
-function getVariants(pid) {
+function getVariants(pid){
  return variants.filter(v =>
-  String(v.product_id) === String(pid) &&
+  same(v.product_id,pid) &&
   Number(v.stock) > 0
  );
 }
 
-function colorsFor(pid) {
- const colors = getVariants(pid)
-  .map(v => String(v.color || "").trim())
-  .filter(Boolean);
-
- return [...new Map(
-  colors.map(c => [normalize(c), c])
- ).values()];
-}
-
-function sizesFor(pid, color) {
+function colorsFor(pid){
  return [...new Set(
   getVariants(pid)
-   .filter(v => normalize(v.color) === normalize(color))
-   .map(v => String(v.size || "").trim())
+   .map(v => v.color)
    .filter(Boolean)
  )];
 }
 
-function firstAvailable(pid) {
+function sizesFor(pid,color){
+ return [...new Set(
+  getVariants(pid)
+   .filter(v => same(v.color,color))
+   .map(v => v.size)
+   .filter(Boolean)
+ )];
+}
+
+function firstAvailable(pid){
  const v = getVariants(pid)[0];
 
  return v ? {
-  color: v.color,
-  size: v.size
+  color:v.color,
+  size:v.size
  } : null;
 }
 
-// COLOUR-WISE PRODUCT IMAGE
-function imageFor(pid, color) {
-
- const matchingPhoto = photos.find(x =>
-  String(x.product_id) === String(pid) &&
-  normalize(x.color) === normalize(color)
+/* SHOW IMAGE MATCHING SELECTED COLOUR */
+function imageFor(pid,color){
+ const matchingPhotos = photos.filter(photo =>
+  same(photo.product_id,pid) &&
+  same(photo.color,color) &&
+  photo.image_url
  );
 
- const firstPhoto = photos.find(x =>
-  String(x.product_id) === String(pid)
- );
+ if(matchingPhotos.length){
+  return matchingPhotos[0].image_url;
+ }
 
- const prod = products.find(x =>
-  String(x.id) === String(pid)
- );
+ const product = products.find(p => same(p.id,pid));
 
- return matchingPhoto?.image_url ||
-        firstPhoto?.image_url ||
-        prod?.image_url ||
-        "";
+ return product?.image_url || "";
 }
 
-// DISPLAY THREE PRODUCT SELECTIONS
-function render() {
+function render(){
 
  const grid = document.getElementById("combo-grid");
 
- if (!products.length) {
-  grid.innerHTML = "<p>No products are currently available for this combo.</p>";
+ if(!products.length){
+  grid.innerHTML = "<p>No products are currently available.</p>";
   return;
  }
 
@@ -172,16 +163,18 @@ function render() {
   const s = selections[i] || {};
 
   const selected = products.find(p =>
-   String(p.id) === String(s.productId)
+   same(p.id,s.productId)
   );
 
-  const colorList = selected
-   ? colorsFor(selected.id)
-   : [];
+  const colorList = selected ? colorsFor(selected.id) : [];
 
   const sizeList = selected && s.color
-   ? sizesFor(selected.id, s.color)
+   ? sizesFor(selected.id,s.color)
    : [];
+
+  const image = selected
+   ? imageFor(selected.id,s.color)
+   : "";
 
   return `
    <article class="pick">
@@ -189,8 +182,10 @@ function render() {
     <h2>T-SHIRT ${i+1}</h2>
 
     <img
-     src="${esc(selected ? imageFor(selected.id, s.color) : "")}"
+     id="combo-image-${i}"
+     src="${esc(image)}"
      alt="Selected T-shirt"
+     style="${image ? "" : "visibility:hidden"}"
      onerror="this.style.visibility='hidden'"
     >
 
@@ -202,7 +197,7 @@ function render() {
      ${products.map(p => `
       <option
        value="${esc(p.id)}"
-       ${String(p.id) === String(s.productId) ? "selected" : ""}
+       ${same(p.id,s.productId) ? "selected" : ""}
       >
        ${esc(p.name)}
       </option>
@@ -216,13 +211,12 @@ function render() {
      onchange="chooseColor(${i},this.value)"
      ${!selected ? "disabled" : ""}
     >
-
      <option value="">Select colour</option>
 
      ${colorList.map(c => `
       <option
        value="${esc(c)}"
-       ${normalize(c) === normalize(s.color) ? "selected" : ""}
+       ${same(c,s.color) ? "selected" : ""}
       >
        ${esc(c)}
       </option>
@@ -236,13 +230,12 @@ function render() {
      onchange="chooseSize(${i},this.value)"
      ${!s.color ? "disabled" : ""}
     >
-
      <option value="">Select size</option>
 
      ${sizeList.map(z => `
       <option
        value="${esc(z)}"
-       ${normalize(z) === normalize(s.size) ? "selected" : ""}
+       ${same(z,s.size) ? "selected" : ""}
       >
        ${esc(z)}
       </option>
@@ -261,113 +254,107 @@ function render() {
   );
 }
 
-// SELECT PRODUCT
-function chooseProduct(i, id) {
+/* SAME DESIGN CAN BE SELECTED MULTIPLE TIMES */
+function chooseProduct(i,id){
 
- if (!id) {
-  selections[i] = null;
-  render();
-  return;
- }
-
- if (selections.some((s,j) =>
-  j !== i && s && String(s.productId) === String(id)
- )) {
-  alert("Choose three different T-shirt designs.");
-  render();
-  return;
- }
-
- const p = products.find(x =>
-  String(x.id) === String(id)
- );
+ const p = products.find(x => same(x.id,id));
 
  const v = p ? firstAvailable(p.id) : null;
 
  selections[i] = p && v ? {
-  productId: p.id,
-  color: v.color,
-  size: v.size
+  productId:p.id,
+  color:v.color,
+  size:v.size
  } : null;
 
  render();
 }
 
-// SELECT COLOUR
-function chooseColor(i, color) {
+function chooseColor(i,color){
 
  const s = selections[i];
- if (!s) return;
 
- const matchingSizes = sizesFor(s.productId, color);
+ if(!s) return;
+
+ const availableSizes = sizesFor(s.productId,color);
 
  selections[i] = {
   ...s,
-  color: color,
-  size: matchingSizes[0] || ""
+  color:color,
+  size:availableSizes[0] || ""
  };
 
  render();
 }
 
-// SELECT SIZE
-function chooseSize(i, size) {
+function chooseSize(i,size){
 
- if (selections[i]) {
-  selections[i] = {
-   ...selections[i],
-   size: size
-  };
+ if(!selections[i]) return;
 
-  render();
- }
+ selections[i] = {
+  ...selections[i],
+  size:size
+ };
+
+ render();
 }
 
-// ADD COMBO TO CART
-async function addComboToBag() {
+/* CHECK TOTAL REQUIRED STOCK, INCLUDING REPEATED SELECTIONS */
+async function addComboToBag(){
 
  const msg = document.getElementById("message");
  const button = document.getElementById("add-combo");
 
  msg.style.color = "#b00020";
 
- if (!selections.every(s =>
+ if(!selections.every(s =>
   s && s.productId && s.color && s.size
- )) {
-  msg.textContent = "Please select a design, colour and size for all three T-shirts.";
-  return;
- }
-
- if (new Set(
-  selections.map(s => String(s.productId))
- ).size !== 3) {
-  msg.textContent = "Please choose three different designs.";
+ )){
+  msg.textContent = "Please select design, colour and size for all 3 T-shirts.";
   return;
  }
 
  button.disabled = true;
- msg.textContent = "Checking latest stock...";
+ msg.textContent = "Checking stock...";
 
- try {
+ try{
 
-  const { data: latestVariants, error } =
-   await supabaseClient
-    .from("product_variants")
-    .select("product_id,color,size,stock");
+  const {data:latestVariants,error} = await supabaseClient
+   .from("product_variants")
+   .select("product_id,color,size,stock");
 
-  if (error) throw error;
+  if(error) throw error;
 
-  for (const s of selections) {
+  /* COUNT HOW MANY TIMES EACH EXACT VARIANT IS SELECTED */
+  const required = {};
 
-   const v = (latestVariants || []).find(v =>
-    String(v.product_id) === String(s.productId) &&
-    normalize(v.color) === normalize(s.color) &&
-    normalize(v.size) === normalize(s.size)
+  selections.forEach(s => {
+
+   const key = [
+    String(s.productId),
+    String(s.color).toLowerCase(),
+    String(s.size).toLowerCase()
+   ].join("|");
+
+   required[key] = (required[key] || 0) + 1;
+
+  });
+
+  for(const key of Object.keys(required)){
+
+   const [pid,color,size] = key.split("|");
+
+   const variant = latestVariants.find(v =>
+    same(v.product_id,pid) &&
+    same(v.color,color) &&
+    same(v.size,size)
    );
 
-   if (!v || Number(v.stock) < 1) {
+   if(!variant || Number(variant.stock) < required[key]){
+
     msg.textContent =
-     "One selected colour or size is out of stock. Please choose another.";
+     "Not enough stock for one of your selected combinations. Please choose another size or colour.";
+
     button.disabled = false;
     return;
    }
@@ -375,70 +362,63 @@ async function addComboToBag() {
 
   const comboItems = selections.map(s => {
 
-   const p = products.find(p =>
-    String(p.id) === String(s.productId)
-   );
+   const p = products.find(p => same(p.id,s.productId));
 
    return {
-    productId: p.id,
-    name: p.name,
-    color: s.color,
-    size: s.size,
-    image: imageFor(p.id, s.color)
+    productId:p.id,
+    name:p.name,
+    color:s.color,
+    size:s.size,
+    image:imageFor(p.id,s.color)
    };
 
   });
 
   let cart = [];
 
-  try {
-   cart = JSON.parse(
-    localStorage.getItem(CART_KEY) || "[]"
-   );
-
-   if (!Array.isArray(cart)) cart = [];
-
-  } catch(e) {
+  try{
+   cart = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+   if(!Array.isArray(cart)) cart = [];
+  }catch(e){
    cart = [];
   }
 
   cart.push({
-   isCombo: true,
-   name: "GUرOOR 3 T-SHIRT COMBO",
-   price: 1300,
-   quantity: 1,
-   comboItems: comboItems
+   isCombo:true,
+   name:"GUرOOR 3 T-SHIRT COMBO",
+   price:1300,
+   quantity:1,
+   image:comboItems[0].image,
+   comboItems:comboItems
   });
 
-  localStorage.setItem(
-   CART_KEY,
-   JSON.stringify(cart)
-  );
+  localStorage.setItem(CART_KEY,JSON.stringify(cart));
 
   msg.style.color = "#176b31";
   msg.textContent = "Combo added to your bag. Opening your bag...";
 
   setTimeout(() => {
    location.href = "cart.html";
-  }, 500);
+  },500);
 
- } catch(e) {
+ }catch(error){
 
-  console.error(e);
+  console.error("Combo error:",error);
 
-  msg.textContent =
-   "Could not check stock. Please refresh and try again.";
+  msg.textContent = "Something went wrong. Please refresh and try again.";
 
   button.disabled = false;
+
  }
+
 }
 
-// LOAD PRODUCTS, VARIANTS AND COLOUR IMAGES
-async function loadCombo() {
+/* LOAD PRODUCTS, VARIANTS AND COLOUR IMAGES */
+async function loadCombo(){
 
- try {
+ try{
 
-  const [p, v, im] = await Promise.all([
+  const [p,v,im] = await Promise.all([
 
    supabaseClient
     .from("product")
@@ -454,39 +434,42 @@ async function loadCombo() {
 
   ]);
 
-  if (p.error) throw p.error;
-  if (v.error) throw v.error;
-  if (im.error) throw im.error;
+  if(p.error) throw p.error;
+  if(v.error) throw v.error;
+  if(im.error) throw im.error;
 
   products = p.data || [];
   variants = v.data || [];
   photos = im.data || [];
 
+  /* ONLY PRODUCTS WITH AVAILABLE VARIANTS */
   products = products.filter(p =>
    getVariants(p.id).length > 0
   );
 
-  if (products.length < 3) {
+  /* NO THREE-DIFFERENT-DESIGN REQUIREMENT */
+  if(!products.length){
 
    document.getElementById("combo-grid").innerHTML =
-    "<p>At least three different in-stock T-shirt designs are needed for this offer. Please check stock in your admin panel.</p>";
+    "<p>No T-shirts are currently in stock.</p>";
 
    return;
   }
 
   render();
 
- } catch(e) {
+ }catch(error){
 
-  console.error(e);
+  console.error("Load combo error:",error);
 
   document.getElementById("combo-grid").innerHTML =
-   "<p>Could not load products. Please refresh or try again later.</p>";
+   "<p>Could not load products. Please refresh and try again.</p>";
+
  }
+
 }
 
 loadCombo();
-
 </script>
 
 </body>
