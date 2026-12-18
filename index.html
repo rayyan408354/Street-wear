@@ -13,9 +13,7 @@ content="Shop GUرOOR — premium oversized streetwear and Gen-Z oversized T-shi
 
 <meta name="robots" content="index, follow">
 
-<link rel="canonical"
-href="https://rayyan408354.github.io/Street-wear/">
-
+<link rel="canonical" href="https://guroor.store/">
 <!-- Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -2051,33 +2049,41 @@ transform .5s ease;
 
 </div>
 
+
 <!-- ==============================
      TRUST STRIP
 ================================ -->
 
- <div class="trust-item">
+<div class="trust-strip">
+
+  <div class="trust-item">
     <strong>QUALITY CHECKED</strong>
     <span>Every order checked before dispatch</span>
-  </div>  <div class="trust-item">
+  </div>
+
+  <div class="trust-item">
     <strong>SIZE EXCHANGE</strong>
     <span>Easy exchange on eligible orders</span>
-  </div><a
-href="https://wa.me/918928057608"
-target="_blank"
-style="
-text-decoration:none;
-color:inherit;
-display:block;
-"
+  </div>
 
-«»
+  <a href="https://wa.me/918928057608"
+     target="_blank"
+     style="text-decoration:none;color:inherit;display:block;">
 
-<div class="trust-item">
-  <strong>WHATSAPP SUPPORT</strong>
-  <span>Chat with us: +91 89280 57608</span>
+    <div class="trust-item">
+      <strong>WHATSAPP SUPPORT</strong>
+      <span>Chat with us: +91 89280 57608</span>
+    </div>
+
+  </a>
+
+  <div class="trust-item">
+    <strong>PREMIUM STYLE</strong>
+    <span>Made for everyday confidence</span>
+  </div>
+
 </div>
 
-  </a></div>
    </div><!-- ==============================
      STREETWEAR EDITORIAL
 ================================ --><section class="street-editorial">  <div class="editorial-top">
@@ -4222,7 +4228,7 @@ const sizeHTML = sizes.map(function(size) {
 <div class="product-colors">
 
   ${
-    (product.color || "Guroor")
+   (product.color || "Default")
       .split(",")
       .map(function(color) {
 
