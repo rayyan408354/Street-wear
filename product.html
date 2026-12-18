@@ -299,6 +299,7 @@ header {
 let product = null;
 
 let images = [];
+let variants = [];
 
 let selectedSize = null;
 
@@ -366,7 +367,22 @@ async function loadProduct() {
 
 
     product = data;
+/* GET VARIANT STOCK */
 
+const {
+  data: variantData,
+  error: variantError
+} = await supabaseClient
+  .from("product_variants")
+  .select("color, size, stock")
+  .eq("product_id", product.id);
+
+if (variantError) {
+  console.error("VARIANT STOCK ERROR:", variantError);
+  throw variantError;
+}
+
+variants = variantData || [];
 
     /* GET PHOTOS */
 
@@ -738,22 +754,23 @@ function renderProduct() {
 
 function getSizeStock(size) {
 
-  if (size === "S")
-    return Number(product.stock_s || 0);
+  if (!product || !selectedColor) return 0;
 
-  if (size === "M")
-    return Number(product.stock_m || 0);
+  const variant = variants.find(function(item) {
 
-  if (size === "L")
-    return Number(product.stock_l || 0);
+    return (
+      String(item.color).trim().toLowerCase() ===
+      String(selectedColor).trim().toLowerCase() &&
 
-  if (size === "XL")
-    return Number(product.stock_xl || 0);
+      String(item.size).trim().toUpperCase() ===
+      String(size).trim().toUpperCase()
+    );
 
-  return 0;
+  });
+
+  return variant ? Number(variant.stock || 0) : 0;
 
 }
-
 
 /* ==============================
    TOTAL STOCK
@@ -761,15 +778,14 @@ function getSizeStock(size) {
 
 function getTotalStock() {
 
-  return (
-    Number(product.stock_s || 0) +
-    Number(product.stock_m || 0) +
-    Number(product.stock_l || 0) +
-    Number(product.stock_xl || 0)
+  return ["S", "M", "L", "XL"].reduce(
+    function(total, size) {
+      return total + getSizeStock(size);
+    },
+    0
   );
 
 }
-
 
 /* ==============================
    IMAGE
@@ -817,28 +833,71 @@ function changeMainImage(
 function selectColor(button) {
 
   document
-    .querySelectorAll(
-      ".color-button"
-    )
-    .forEach(
-      function(btn) {
+    .querySelectorAll(".color-button")
+    .forEach(function(btn) {
+      btn.classList.remove("selected");
+    });
 
-        btn.classList.remove(
-          "selected"
-        );
+  button.classList.add("selected");
 
-      }
-    );
+  selectedColor = button.textContent.trim();
 
+  updateVariantAvailability();
+/* ==============================
+   UPDATE VARIANT AVAILABILITY
+============================== */
 
-  button.classList.add(
-    "selected"
-  );
+function updateVariantAvailability() {
 
+  const sizeButtons =
+    document.querySelectorAll(".size-button");
 
-  selectedColor =
-    button.textContent.trim();
+  let firstAvailableSize = null;
 
+  sizeButtons.forEach(function(button) {
+
+    const size = button.textContent.trim();
+    const stock = getSizeStock(size);
+
+    button.disabled = stock <= 0;
+
+    button.classList.remove("selected");
+
+    if (stock > 0 && !firstAvailableSize) {
+      firstAvailableSize = button;
+    }
+
+  });
+
+  selectedSize = firstAvailableSize
+    ? firstAvailableSize.textContent.trim()
+    : null;
+
+  if (firstAvailableSize) {
+    firstAvailableSize.classList.add("selected");
+  }
+
+  const stockElement = document.querySelector(".stock");
+  const addButton = document.querySelector(".add-button");
+
+  const totalStock = getTotalStock();
+
+  if (stockElement) {
+    stockElement.textContent =
+      totalStock > 0
+        ? "In Stock (" + totalStock + " available)"
+        : "Out of Stock";
+  }
+
+  if (addButton) {
+    addButton.disabled = totalStock <= 0;
+    addButton.textContent =
+      totalStock > 0
+        ? "ADD TO BAG"
+        : "OUT OF STOCK";
+  }
+
+}
 }
 
 
