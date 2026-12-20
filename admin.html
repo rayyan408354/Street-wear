@@ -804,6 +804,108 @@ label{
   </div>
 
 
+<!-- ==============================
+     OFFER MANAGER
+================================ -->
+
+<div class="card">
+
+  <h2>GUرOOR Offer Manager</h2>
+
+  <p>Create and manage website offers.</p>
+
+  <br>
+
+  <label>Offer Title</label>
+  <input
+    id="offer-title"
+    type="text"
+    placeholder="Pick Any 3 T-Shirts"
+  >
+
+  <label>Offer Description</label>
+  <textarea
+    id="offer-description"
+    placeholder="Choose any 3 selected T-shirts."
+  ></textarea>
+
+  <label>Offer Type</label>
+  <select id="offer-type">
+    <option value="pick_any">Pick Any 2 / 3 / 4</option>
+    <option value="fixed_combo">Fixed Price Combo</option>
+    <option value="percentage">Percentage Discount</option>
+    <option value="flat">Flat Discount</option>
+    <option value="buy_x_get_y">Buy X Get Y Free</option>
+  </select>
+
+  <label>Minimum Quantity</label>
+  <input
+    id="offer-min-quantity"
+    type="number"
+    min="1"
+    value="3"
+  >
+
+  <label>Offer Value (₹ or %)</label>
+  <input
+    id="offer-value"
+    type="number"
+    min="0"
+    placeholder="999"
+  >
+
+  <label>Buy Quantity</label>
+  <input
+    id="offer-buy-quantity"
+    type="number"
+    min="0"
+    value="0"
+  >
+
+  <label>Free Quantity</label>
+  <input
+    id="offer-free-quantity"
+    type="number"
+    min="0"
+    value="0"
+  >
+
+  <label>Select Eligible Products</label>
+
+  <div id="offer-products-list">
+    Loading products...
+  </div>
+
+  <br>
+
+  <label>
+    <input
+      id="offer-active"
+      type="checkbox"
+      style="width:auto"
+      checked
+    >
+    Activate Offer
+  </label>
+
+  <br><br>
+
+  <button type="button" onclick="createOffer()">
+    CREATE OFFER
+  </button>
+
+  <div id="offer-message" class="message hidden"></div>
+
+  <br>
+
+  <h3>Existing Offers</h3>
+
+  <div id="offers-list">
+    No offers created yet.
+  </div>
+
+</div>
+
 
 </div>
 
@@ -1152,7 +1254,9 @@ async function login(){
 
     await loadOrderProducts();
 
+await loadOfferProducts();
 
+await loadOffers();
 
   }
 
@@ -1324,41 +1428,26 @@ async function logout(){
 
 
 
+
 async function showDashboard(){
 
+  document
+    .getElementById("login-section")
+    .classList
+    .add("hidden");
 
+  document
+    .getElementById("dashboard")
+    .classList
+    .remove("hidden");
 
-  document
+  await loadProducts();
 
-    .getElementById("login-section")
+  await loadOrderProducts();
 
-    .classList
+  await loadOfferProducts();
 
-    .add("hidden");
-
-
-
-
-
-  document
-
-    .getElementById("dashboard")
-
-    .classList
-
-    .remove("hidden");
-
-
-
-
-
-  await loadProducts();
-
-
-
-  await loadOrderProducts();
-
-
+  await loadOffers();
 
 }
 
@@ -3524,6 +3613,306 @@ supabaseClient.auth
   });
 
 console.log("ADMIN SCRIPT READY");
+
+/* =================================
+   GUرOOR OFFER MANAGER
+================================= */
+
+// Load products for offer selection
+async function loadOfferProducts() {
+
+  const container = document.getElementById(
+    "offer-products-list"
+  );
+
+  if (!container) return;
+
+  container.textContent = "Loading products...";
+
+  const { data, error } = await supabaseClient
+    .from("product")
+    .select("id, name, Price")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Offer products error:", error.message);
+    container.textContent = "Could not load products.";
+    return;
+  }
+
+  container.innerHTML = "";
+
+  if (!data || data.length === 0) {
+    container.textContent = "No products available.";
+    return;
+  }
+
+  data.forEach(product => {
+
+    const label = document.createElement("label");
+    label.style.display = "block";
+    label.style.margin = "10px 0";
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.className = "offer-product-checkbox";
+    checkbox.value = product.id;
+    checkbox.style.width = "auto";
+    checkbox.style.marginRight = "8px";
+
+    const name = document.createElement("span");
+    name.textContent =
+      `${product.name || "Unnamed Product"} — ₹${product.Price || 0}`;
+
+    label.appendChild(checkbox);
+    label.appendChild(name);
+
+    container.appendChild(label);
+
+  });
+
+}
+
+
+// Create a new offer
+async function createOffer() {
+
+  const message = document.getElementById("offer-message");
+
+  function showOfferMessage(text, isError = false) {
+    if (!message) return;
+    message.textContent = text;
+    message.classList.remove("hidden");
+    message.style.color = isError ? "red" : "green";
+  }
+
+  const title = document.getElementById("offer-title").value.trim();
+  const description = document.getElementById("offer-description").value.trim();
+  const type = document.getElementById("offer-type").value;
+
+  const minQuantity = Number(
+    document.getElementById("offer-min-quantity").value
+  );
+
+  const offerValue = Number(
+    document.getElementById("offer-value").value || 0
+  );
+
+  const buyQuantity = Number(
+    document.getElementById("offer-buy-quantity").value || 0
+  );
+
+  const freeQuantity = Number(
+    document.getElementById("offer-free-quantity").value || 0
+  );
+
+  const isActive = document.getElementById("offer-active").checked;
+
+  const selectedProducts = Array.from(
+    document.querySelectorAll(".offer-product-checkbox:checked")
+  ).map(checkbox => Number(checkbox.value));
+
+  if (!title) {
+    showOfferMessage("Please enter an offer title.", true);
+    return;
+  }
+
+  if (selectedProducts.length === 0) {
+    showOfferMessage("Please select at least one product.", true);
+    return;
+  }
+
+  if (!Number.isInteger(minQuantity) || minQuantity < 1) {
+    showOfferMessage("Minimum quantity must be at least 1.", true);
+    return;
+  }
+
+  if (
+    type !== "buy_x_get_y" &&
+    (!Number.isFinite(offerValue) || offerValue <= 0)
+  ) {
+    showOfferMessage("Please enter a valid offer value.", true);
+    return;
+  }
+
+  if (
+    type === "percentage" &&
+    offerValue > 100
+  ) {
+    showOfferMessage("Percentage cannot exceed 100.", true);
+    return;
+  }
+
+  if (
+    type === "buy_x_get_y" &&
+    (
+      !Number.isInteger(buyQuantity) ||
+      !Number.isInteger(freeQuantity) ||
+      buyQuantity < 1 ||
+      freeQuantity < 1
+    )
+  ) {
+    showOfferMessage("Enter valid Buy and Free quantities.", true);
+    return;
+  }
+
+  const { data: offer, error: offerError } =
+    await supabaseClient
+      .from("offers")
+      .insert({
+        title: title,
+        description: description,
+        offer_type: type,
+        min_quantity: minQuantity,
+        offer_value: offerValue,
+        buy_quantity: buyQuantity,
+        free_quantity: freeQuantity,
+        is_active: isActive
+      })
+      .select()
+      .single();
+
+  if (offerError) {
+    console.error("Offer creation error:", offerError.message);
+    showOfferMessage("Could not create offer: " + offerError.message, true);
+    return;
+  }
+
+  const offerProducts = selectedProducts.map(productId => ({
+    offer_id: offer.id,
+    product_id: productId
+  }));
+
+  const { error: productsError } = await supabaseClient
+    .from("offer_products")
+    .insert(offerProducts);
+
+  if (productsError) {
+
+    console.error("Offer product error:", productsError.message);
+
+    await supabaseClient
+      .from("offers")
+      .delete()
+      .eq("id", offer.id);
+
+    showOfferMessage(
+      "Offer was not saved. Please try again: " + productsError.message,
+      true
+    );
+
+    return;
+  }
+
+  showOfferMessage("Offer created successfully!");
+
+  document.getElementById("offer-title").value = "";
+  document.getElementById("offer-description").value = "";
+
+  await loadOffers();
+
+}
+
+
+// Load existing offers
+async function loadOffers() {
+
+  const container = document.getElementById("offers-list");
+
+  if (!container) return;
+
+  container.textContent = "Loading offers...";
+
+  const { data, error } = await supabaseClient
+    .from("offers")
+    .select("id, title, offer_type, offer_value, min_quantity, is_active")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Load offers error:", error.message);
+    container.textContent = "Could not load offers.";
+    return;
+  }
+
+  container.innerHTML = "";
+
+  if (!data || data.length === 0) {
+    container.textContent = "No offers created yet.";
+    return;
+  }
+
+  data.forEach(offer => {
+
+    const card = document.createElement("div");
+    card.style.border = "1px solid #ccc";
+    card.style.padding = "12px";
+    card.style.margin = "10px 0";
+    card.style.borderRadius = "8px";
+
+    const heading = document.createElement("h3");
+    heading.textContent = offer.title;
+
+    const status = document.createElement("p");
+    status.textContent = offer.is_active ? "ACTIVE" : "INACTIVE";
+
+    const toggleButton = document.createElement("button");
+    toggleButton.type = "button";
+    toggleButton.textContent = offer.is_active
+      ? "DEACTIVATE"
+      : "ACTIVATE";
+
+    toggleButton.addEventListener("click", async () => {
+
+      toggleButton.disabled = true;
+
+      const { error: updateError } = await supabaseClient
+        .from("offers")
+        .update({ is_active: !offer.is_active })
+        .eq("id", offer.id);
+
+      if (updateError) {
+        alert("Could not update offer: " + updateError.message);
+        toggleButton.disabled = false;
+        return;
+      }
+
+      await loadOffers();
+
+    });
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.textContent = "DELETE";
+    deleteButton.style.marginLeft = "8px";
+
+    deleteButton.addEventListener("click", async () => {
+
+      if (!confirm("Delete this offer permanently?")) return;
+
+      const { error: deleteError } = await supabaseClient
+        .from("offers")
+        .delete()
+        .eq("id", offer.id);
+
+      if (deleteError) {
+        alert("Could not delete offer: " + deleteError.message);
+        return;
+      }
+
+      await loadOffers();
+
+    });
+
+    card.appendChild(heading);
+    card.appendChild(status);
+    card.appendChild(toggleButton);
+    card.appendChild(deleteButton);
+
+    container.appendChild(card);
+
+  });
+
+}
 
 
 
