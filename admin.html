@@ -890,9 +890,22 @@ label{
 
   <br><br>
 
-  <button type="button" onclick="createOffer()">
-    CREATE OFFER
-  </button>
+  <button
+  type="button"
+  id="offer-submit-button"
+  onclick="createOffer()"
+>
+  CREATE OFFER
+</button>
+
+<button
+  type="button"
+  id="offer-cancel-edit"
+  onclick="cancelOfferEdit()"
+  style="display:none;background:#777;"
+>
+  CANCEL EDIT
+</button>
 
   <div id="offer-message" class="message hidden"></div>
 
@@ -3673,7 +3686,7 @@ async function loadOfferProducts() {
 
 }
 
-
+let editingOfferId = null;
 // Create a new offer
 async function createOffer() {
 
@@ -3756,21 +3769,44 @@ async function createOffer() {
     return;
   }
 
-  const { data: offer, error: offerError } =
-    await supabaseClient
-      .from("offers")
-      .insert({
-        title: title,
-        description: description,
-        offer_type: type,
-        min_quantity: minQuantity,
-        offer_value: offerValue,
-        buy_quantity: buyQuantity,
-        free_quantity: freeQuantity,
-        is_active: isActive
-      })
-      .select()
-      .single();
+ let offer;
+let offerError;
+
+const offerData = {
+  title: title,
+  description: description,
+  offer_type: type,
+  min_quantity: minQuantity,
+  offer_value: offerValue,
+  buy_quantity: buyQuantity,
+  free_quantity: freeQuantity,
+  is_active: isActive
+};
+
+if (editingOfferId) {
+
+  const result = await supabaseClient
+    .from("offers")
+    .update(offerData)
+    .eq("id", editingOfferId)
+    .select()
+    .single();
+
+  offer = result.data;
+  offerError = result.error;
+
+} else {
+
+  const result = await supabaseClient
+    .from("offers")
+    .insert(offerData)
+    .select()
+    .single();
+
+  offer = result.data;
+  offerError = result.error;
+
+}
 
   if (offerError) {
     console.error("Offer creation error:", offerError.message);
@@ -3778,39 +3814,61 @@ async function createOffer() {
     return;
   }
 
-  const offerProducts = selectedProducts.map(productId => ({
-    offer_id: offer.id,
-    product_id: productId
-  }));
+  if (editingOfferId) {
 
-  const { error: productsError } = await supabaseClient
+  const { error: clearError } = await supabaseClient
     .from("offer_products")
-    .insert(offerProducts);
+    .delete()
+    .eq("offer_id", offer.id);
 
-  if (productsError) {
-
-    console.error("Offer product error:", productsError.message);
-
-    await supabaseClient
-      .from("offers")
-      .delete()
-      .eq("id", offer.id);
-
-    showOfferMessage(
-      "Offer was not saved. Please try again: " + productsError.message,
-      true
-    );
-
+  if (clearError) {
+    showOfferMessage("Could not update selected products: " + clearError.message, true);
     return;
   }
 
-  showOfferMessage("Offer created successfully!");
+}
 
-  document.getElementById("offer-title").value = "";
-  document.getElementById("offer-description").value = "";
+const offerProducts = selectedProducts.map(productId => ({
+  offer_id: offer.id,
+  product_id: productId
+}));
 
-  await loadOffers();
+const { error: productsError } = await supabaseClient
+  .from("offer_products")
+  .insert(offerProducts);
 
+if (productsError) {
+  console.error("Offer product error:", productsError.message);
+  showOfferMessage("Could not save selected products: " + productsError.message, true);
+  return;
+}
+
+  showOfferMessage(
+  editingOfferId
+    ? "Offer updated successfully!"
+    : "Offer created successfully!"
+);
+
+editingOfferId = null;
+
+document.getElementById("offer-title").value = "";
+document.getElementById("offer-description").value = "";
+document.getElementById("offer-type").value = "pick_any";
+document.getElementById("offer-min-quantity").value = 3;
+document.getElementById("offer-value").value = "";
+document.getElementById("offer-buy-quantity").value = 0;
+document.getElementById("offer-free-quantity").value = 0;
+document.getElementById("offer-active").checked = true;
+
+document.querySelectorAll(".offer-product-checkbox")
+  .forEach(function(checkbox) {
+    checkbox.checked = false;
+  });
+
+document.getElementById("offer-submit-button").textContent = "CREATE OFFER";
+document.getElementById("offer-cancel-edit").style.display = "none";
+
+await loadOffers();
 }
 
 
@@ -3903,17 +3961,102 @@ async function loadOffers() {
 
     });
 
-    card.appendChild(heading);
-    card.appendChild(status);
-    card.appendChild(toggleButton);
-    card.appendChild(deleteButton);
+   const editButton = document.createElement("button");
+editButton.type = "button";
+editButton.textContent = "EDIT";
+editButton.style.marginLeft = "8px";
 
+editButton.addEventListener("click", function() {
+  editOffer(offer.id);
+});
+
+card.appendChild(heading);
+card.appendChild(status);
+card.appendChild(editButton);
+card.appendChild(toggleButton);
+card.appendChild(deleteButton);
     container.appendChild(card);
 
   });
 
 }
+// Edit an existing offer
+async function editOffer(id) {
 
+  const { data: offer, error } = await supabaseClient
+    .from("offers")
+    .select("*")
+    .eq("id", id)
+    .single();
+
+  if (error) {
+    alert("Could not load offer: " + error.message);
+    return;
+  }
+
+  const { data: selectedProducts, error: productsError } =
+    await supabaseClient
+      .from("offer_products")
+      .select("product_id")
+      .eq("offer_id", id);
+
+  if (productsError) {
+    alert("Could not load selected products: " + productsError.message);
+    return;
+  }
+
+  editingOfferId = id;
+
+  document.getElementById("offer-title").value = offer.title || "";
+  document.getElementById("offer-description").value = offer.description || "";
+  document.getElementById("offer-type").value = offer.offer_type;
+  document.getElementById("offer-min-quantity").value = offer.min_quantity || 1;
+  document.getElementById("offer-value").value = offer.offer_value || 0;
+  document.getElementById("offer-buy-quantity").value = offer.buy_quantity || 0;
+  document.getElementById("offer-free-quantity").value = offer.free_quantity || 0;
+  document.getElementById("offer-active").checked = offer.is_active;
+
+  const selectedIds = (selectedProducts || []).map(
+    item => String(item.product_id)
+  );
+
+  document.querySelectorAll(".offer-product-checkbox")
+    .forEach(function(checkbox) {
+      checkbox.checked = selectedIds.includes(String(checkbox.value));
+    });
+
+  document.getElementById("offer-submit-button").textContent = "UPDATE OFFER";
+  document.getElementById("offer-cancel-edit").style.display = "inline-block";
+
+  document.getElementById("offer-title").scrollIntoView({
+    behavior: "smooth",
+    block: "center"
+  });
+}
+
+
+// Cancel editing
+function cancelOfferEdit() {
+
+  editingOfferId = null;
+
+  document.getElementById("offer-title").value = "";
+  document.getElementById("offer-description").value = "";
+  document.getElementById("offer-type").value = "pick_any";
+  document.getElementById("offer-min-quantity").value = 3;
+  document.getElementById("offer-value").value = "";
+  document.getElementById("offer-buy-quantity").value = 0;
+  document.getElementById("offer-free-quantity").value = 0;
+  document.getElementById("offer-active").checked = true;
+
+  document.querySelectorAll(".offer-product-checkbox")
+    .forEach(function(checkbox) {
+      checkbox.checked = false;
+    });
+
+  document.getElementById("offer-submit-button").textContent = "CREATE OFFER";
+  document.getElementById("offer-cancel-edit").style.display = "none";
+}
 
 
 
