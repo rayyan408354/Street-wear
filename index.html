@@ -4491,14 +4491,15 @@ if (comboOffer) {
   activeComboOffer = comboOffer;
 
   eligibleProductIds = (offerProducts || [])
-     console.log("COMBO OFFER:", comboOffer);
-console.log("ELIGIBLE PRODUCT IDS:", eligibleProductIds);
     .filter(function(item) {
       return String(item.offer_id) === String(comboOffer.id);
     })
     .map(function(item) {
       return String(item.product_id);
     });
+
+  console.log("COMBO OFFER:", comboOffer);
+  console.log("ELIGIBLE PRODUCT IDS:", eligibleProductIds);
 }
     container.innerHTML = "";
 
