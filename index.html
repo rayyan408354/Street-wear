@@ -4498,16 +4498,20 @@ async function loadHomepageOffers() {
 
           const photo = productImages[0] || product.image_url;
 
-          return `
-            <div class="homepage-offer-product">
-              ${
-                photo
-                  ? `<img src="${photo}" alt="${product.name || "GUرOOR product"}">`
-                  : ""
-              }
-              <span>${product.name || ""}</span>
-            </div>
-          `;
+         return `
+  <a
+    href="product.html?id=${encodeURIComponent(product.id)}"
+    class="homepage-offer-product"
+    style="text-decoration:none;color:inherit;cursor:pointer;"
+  >
+    ${
+      photo
+        ? `<img src="${photo}" alt="${product.name || "GUرOOR product"}">`
+        : ""
+    }
+    <span>${product.name || ""}</span>
+  </a>
+`;
 
         }).join("");
 
