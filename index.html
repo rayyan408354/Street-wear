@@ -3079,7 +3079,8 @@ function updateCart() {
 total = cart.reduce(function(sum, item) {
   return sum + (Number(item.price) * Number(item.quantity));
 }, 0);
-
+console.log("Active offer:", activeComboOffer);
+console.log("Eligible IDs:", eligibleProductIds);
 if (activeComboOffer && eligibleProductIds.length > 0) {
 
   const eligiblePrices = [];
