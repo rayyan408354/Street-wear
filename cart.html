@@ -1,308 +1,257 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Your Bag | GUرOOR</title>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Arial,Helvetica,sans-serif;background:#f5f5f5;color:#111}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;background:#f5f5f5;color:#111}
 header{height:72px;background:#050505;color:white;display:flex;align-items:center;justify-content:space-between;padding:0 6%}
-.logo{font-size:25px;font-weight:900}
-.header-button{border:1px solid #555;background:transparent;color:white;padding:10px 14px;text-decoration:none;font-size:12px}
-.container{max-width:1100px;margin:auto;padding:35px 6% 70px}
-.back{display:inline-block;background:#000;color:#fff;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:bold;margin-bottom:30px}
-h1{font-size:42px;font-weight:900;margin-bottom:25px}
-.cart-layout{display:grid;grid-template-columns:1.4fr .8fr;gap:30px}
-.cart-items,.summary,.checkout{background:#fff;padding:22px;border:1px solid #ddd}
-.cart-item{display:grid;grid-template-columns:110px 1fr;gap:18px;padding:18px 0;border-bottom:1px solid #eee}
-.cart-item img{width:110px;height:125px;object-fit:cover;background:#eee}
-.item-name{font-size:18px;font-weight:900;text-transform:uppercase;margin-bottom:8px}
-.item-meta{font-size:13px;color:#666;line-height:1.8}
-.item-price{font-weight:900;margin-top:8px}
-.quantity{display:flex;align-items:center;gap:12px;margin-top:12px}
-.quantity button,.remove{border:1px solid #ccc;background:white;padding:7px 12px;cursor:pointer}
-.remove{margin-top:10px;color:#b00020;font-size:11px}
-.summary h2,.checkout h2{font-size:19px;margin-bottom:20px}
-.summary-line{display:flex;justify-content:space-between;margin:14px 0;font-size:14px}
-.total{font-size:20px;font-weight:900;border-top:1px solid #ddd;padding-top:16px;margin-top:16px}
-.checkout{margin-top:20px}
-.checkout label{display:block;font-size:11px;font-weight:bold;margin:15px 0 7px}
-.checkout input,.checkout textarea{width:100%;padding:12px;border:1px solid #ccc;font:14px Arial}
-.checkout textarea{height:85px;resize:vertical}
-.primary{width:100%;padding:16px;background:#050505;color:white;border:0;font-weight:900;letter-spacing:1px;cursor:pointer;margin-top:18px}
-.empty{text-align:center;padding:55px 15px}
-.empty h2{font-size:25px;margin-bottom:12px}
-.empty p{color:#666;margin-bottom:20px}
-.message{font-size:13px;color:#b00020;margin-top:12px}
-
-@media(max-width:750px){
-.container{padding:22px 15px 50px}
-.cart-layout{grid-template-columns:1fr}
-h1{font-size:34px}
-}
+.logo{font-size:25px;font-weight:900}.header-button{border:1px solid #555;background:transparent;color:white;padding:10px 14px;text-decoration:none;font-size:12px}
+.container{max-width:1100px;margin:auto;padding:35px 6% 70px}.back{display:inline-block;background:#000;color:#fff;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:bold;margin-bottom:30px}
+h1{font-size:42px;font-weight:900;margin-bottom:25px}.cart-layout{display:grid;grid-template-columns:1.4fr .8fr;gap:30px}
+.cart-items,.summary,.checkout{background:#fff;padding:22px;border:1px solid #ddd}.cart-item{display:grid;grid-template-columns:110px 1fr;gap:18px;padding:18px 0;border-bottom:1px solid #eee}
+.cart-item img{width:110px;height:125px;object-fit:cover;background:#eee}.item-name{font-size:18px;font-weight:900;text-transform:uppercase;margin-bottom:8px}
+.item-meta{font-size:13px;color:#666;line-height:1.8}.item-price{font-weight:900;margin-top:8px}.quantity{display:flex;align-items:center;gap:12px;margin-top:12px}
+.quantity button,.remove{border:1px solid #ccc;background:white;padding:7px 12px;cursor:pointer}.remove{margin-top:10px;color:#b00020;font-size:11px}
+.summary h2,.checkout h2{font-size:19px;margin-bottom:20px}.summary-line{display:flex;justify-content:space-between;margin:14px 0;font-size:14px}
+.total{font-size:20px;font-weight:900;border-top:1px solid #ddd;padding-top:16px;margin-top:16px}.checkout{margin-top:20px}
+.checkout label{display:block;font-size:11px;font-weight:bold;margin:15px 0 7px}.checkout input,.checkout textarea{width:100%;padding:12px;border:1px solid #ccc;font:14px Arial}
+.checkout textarea{height:85px;resize:vertical}.primary{width:100%;padding:16px;background:#050505;color:white;border:0;font-weight:900;letter-spacing:1px;cursor:pointer;margin-top:18px}
+.empty{text-align:center;padding:55px 15px}.empty h2{font-size:25px;margin-bottom:12px}.empty p{color:#666;margin-bottom:20px}
+.message{font-size:13px;color:#b00020;margin-top:12px}.combo-list{margin-top:8px;padding-left:18px;font-size:12px;color:#555;line-height:1.8}
+@media(max-width:750px){.container{padding:22px 15px 50px}.cart-layout{grid-template-columns:1fr}h1{font-size:34px}}
 </style>
 </head>
-
 <body>
-
-<header>
-<div class="logo">GUرOOR</div>
-<a href="index.html#shop" class="header-button">CONTINUE SHOPPING</a>
-</header>
-
-<main class="container">
-<a href="index.html#shop" class="back">← BACK TO SHOP</a>
-<h1>YOUR BAG</h1>
-<div id="cart-content"></div>
-</main>
-
+<header><div class="logo">GUرOOR</div><a href="index.html#shop" class="header-button">CONTINUE SHOPPING</a></header>
+<main class="container"><a href="index.html#shop" class="back">← BACK TO SHOP</a><h1>YOUR BAG</h1><div id="cart-content"></div></main>
 <script>
-const CART_KEY="streetwear_cart";
-const WHATSAPP_NUMBER="918928057608";
+const CART_KEY="streetwear_cart",WHATSAPP_NUMBER="918928057608";
+let activeComboOffer = null;
+let eligibleProductIds = [];
+function getCart(){try{const c=JSON.parse(localStorage.getItem(CART_KEY));return Array.isArray(c)?c:[]}catch(e){return[]}}
+function saveCart(c){localStorage.setItem(CART_KEY,JSON.stringify(c));renderCart()}
+function money(v){return "₹"+Number(v||0).toLocaleString("en-IN")}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function loadComboOffer() {
+  const { data: offer, error } = await supabaseClient
+    .from("offers")
+    .select("*")
+    .eq("is_active", true)
+    .eq("offer_type", "fixed_combo")
+    .eq("min_quantity", 3)
+    .order("priority", { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
-function getCart(){
-try{
-const c=JSON.parse(localStorage.getItem(CART_KEY));
-return Array.isArray(c)?c:[];
-}catch(e){return[]}
+  if (error) {
+    console.error("Offer loading error:", error);
+    return;
+  }
+
+  if (!offer) return;
+
+  const { data: products, error: productsError } =
+    await supabaseClient
+      .from("offer_products")
+      .select("product_id")
+      .eq("offer_id", offer.id);
+
+  if (productsError) {
+    console.error("Eligible products error:", productsError);
+    return;
+  }
+
+  activeComboOffer = offer;
+  eligibleProductIds = (products || []).map(
+    item => String(item.product_id)
+  );
 }
+function itemLineTotal(item){return Number(item.price||0)*Math.max(1,Number(item.quantity||1))}
+function calculateCartPricing(cart) {
+  const eligibleItems = cart.filter(item =>
+    eligibleProductIds.includes(String(item.productId))
+  );
 
-function saveCart(c){
-localStorage.setItem(CART_KEY,JSON.stringify(c));
-renderCart();
+  let eligibleUnits = [];
+
+  eligibleItems.forEach(item => {
+    const qty = Math.max(1, Number(item.quantity || 1));
+
+    for (let i = 0; i < qty; i++) {
+      eligibleUnits.push(Number(item.price || 0));
+    }
+  });
+
+  const comboCount = Math.floor(eligibleUnits.length / 3);
+  const comboUnits = comboCount * 3;
+
+  let originalComboTotal = 0;
+
+  for (let i = 0; i < comboUnits; i++) {
+    originalComboTotal += eligibleUnits[i];
+  }
+
+  const comboPrice = activeComboOffer
+    ? Number(activeComboOffer.offer_value || 1300)
+    : 0;
+
+const discount = activeComboOffer && comboCount > 0
+    ? Math.max(0, originalComboTotal - (comboCount * comboPrice))
+    : 0;
+
+  const discount = comboCount > 0
+    ? originalComboTotal - (comboCount * comboPrice)
+    : 0;
+
+  const originalSubtotal = cart.reduce(
+    (sum, item) => sum + itemLineTotal(item), 0
+  );
+
+  return {
+    originalSubtotal,
+    discount,
+    subtotal: originalSubtotal - discount,
+    comboCount
+  };
 }
-
-function money(v){
-return "₹"+Number(v||0).toLocaleString("en-IN");
-}
-
-function esc(v){
-return String(v??"").replace(/[&<>"']/g,c=>({
-"&":"&amp;",
-"<":"&lt;",
-">":"&gt;",
-'"':"&quot;",
-"'":"&#39;"
-}[c]));
-}
-
-function itemLineTotal(item){
-return Number(item.price||0)*Math.max(1,Number(item.quantity||1));
-}
-
 function renderCart(){
+ const cart=getCart(),container=document.getElementById("cart-content");
+ if(!cart.length){container.innerHTML=`<div class="empty"><h2>Your bag is empty.</h2><p>Looks like you haven't added anything yet.</p><a href="index.html#shop" class="back">START SHOPPING</a></div>`;return}
+ const pricing = calculateCartPricing(cart);
+const subtotal = pricing.subtotal;
+ const itemsHTML=cart.map((item,index)=>{
+ const qty=Math.max(1,Number(item.quantity||1));
+  const image=item.image||item.comboItems?.[0]?.image||"";
+  const photo=image?`<img src="${esc(image)}" alt="${esc(item.name)}">`:`<div style="width:110px;height:125px;background:#eee"></div>`;
+  const comboDetails=item.isCombo?`<div class="item-meta">3 DIFFERENT T-SHIRT DESIGNS · PICK ANY 3</div><ul class="combo-list">${(item.comboItems||[]).map((x,i)=>`<li>${esc(x.name)} — ${esc(x.color)} / Size ${esc(x.size)}</li>`).join("")}</ul>`:`<div class="item-meta">Color: ${esc(item.color)}<br>Size: ${esc(item.size)}</div>`;
+  const quantityControls=item.isCombo?`<div class="item-meta">One combo contains 3 T-shirts.</div>`:`<div class="quantity"><button onclick="changeQuantity(${index},-1)">−</button><strong>${qty}</strong><button onclick="changeQuantity(${index},1)">+</button></div>`;
+  return `<div class="cart-item">${photo}<div><div class="item-name">${esc(item.name)}</div>${comboDetails}<div class="item-price">${money(item.price)}${item.isCombo?" per combo":""}</div>${quantityControls}<button class="remove" onclick="removeItem(${index})">REMOVE</button></div></div>`;
+ }).join("");
+ 
+ container.innerHTML=`
+ <div class="cart-layout">
+  <section class="cart-items">${itemsHTML}</section>
+  <div>
+   <section class="summary">
+    <h2>ORDER SUMMARY</h2>
+    <div class="summary-line"><span>Original Subtotal</span><strong>${money(pricing.originalSubtotal)}</strong></div>
+    ${pricing.discount>0?`<div class="summary-line"><span>Pick Any 3 Discount</span><strong>-${money(pricing.discount)}</strong></div>`:""}
+    <div class="summary-line"><span>Subtotal</span><strong>${money(subtotal)}</strong></div>
+    <div class="summary-line"><span>Delivery</span><span>To be confirmed</span></div>
+    <div class="summary-line total"><span>Total</span><span>${money(subtotal)}</span></div>
+   </section>
 
-const cart=getCart();
-const container=document.getElementById("cart-content");
+   <section class="checkout">
+    <h2>CHECKOUT DETAILS</h2>
+    <form id="checkout-form">
+     <label for="customer-name">FULL NAME *</label>
+     <input id="customer-name" required placeholder="Your name">
+     <label for="customer-phone">PHONE NUMBER *</label>
+     <input id="customer-phone" type="tel" required inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10-digit mobile number">
+     <label for="customer-address">FULL ADDRESS *</label>
+     <textarea id="customer-address" required placeholder="House number, building, street, area"></textarea>
+     <label for="customer-pincode">PINCODE *</label>
+     <input id="customer-pincode" required pattern="[0-9]{6}" maxlength="6" placeholder="6-digit pincode">
+     <p id="checkout-message" class="message"></p>
+     <button type="submit" class="primary">PLACE ORDER ON WHATSAPP</button>
+    </form>
+   </section>
+  </div>
+ </div>`;
 
-if(!cart.length){
-container.innerHTML=`
-<div class="empty">
-<h2>Your bag is empty.</h2>
-<p>Looks like you haven't added anything yet.</p>
-<a href="index.html#shop" class="back">START SHOPPING</a>
-</div>`;
-return;
+ document.getElementById("checkout-form").addEventListener("submit",placeOrder);
+ const phone=document.getElementById("customer-phone");
+ phone.addEventListener("input",()=>{
+  phone.value=phone.value.replace(/\D/g,"").slice(0,10);
+  const m=document.getElementById("checkout-message");
+  m.textContent=phone.value&&!/^[6-9][0-9]{9}$/.test(phone.value)?"Please enter a valid 10-digit Indian mobile number.":"";
+ });
 }
 
-let subtotal=0;
-
-const itemsHTML=cart.map((item,index)=>{
-
-const qty=Math.max(1,Number(item.quantity||1));
-subtotal+=itemLineTotal(item);
-
-const image=item.image||"";
-
-const photo=image
-?`<img src="${esc(image)}" alt="${esc(item.name)}">`
-:`<div style="width:110px;height:125px;background:#eee"></div>`;
-
-const itemDetails=`
-<div class="item-meta">
-Color: ${esc(item.color)}<br>
-Size: ${esc(item.size)}
-</div>`;
-
-const quantityControls=`
-<div class="quantity">
-<button onclick="changeQuantity(${index},-1)">−</button>
-<strong>${qty}</strong>
-<button onclick="changeQuantity(${index},1)">+</button>
-</div>`;
-
-return `
-<div class="cart-item">
-${photo}
-<div>
-<div class="item-name">${esc(item.name)}</div>
-${itemDetails}
-<div class="item-price">${money(item.price)}</div>
-${quantityControls}
-<button class="remove" onclick="removeItem(${index})">REMOVE</button>
-</div>
-</div>`;
-
-}).join("");
-
-container.innerHTML=`
-<div class="cart-layout">
-
-<section class="cart-items">
-${itemsHTML}
-</section>
-
-<div>
-
-<section class="summary">
-<h2>ORDER SUMMARY</h2>
-
-<div class="summary-line">
-<span>Subtotal</span>
-<strong>${money(subtotal)}</strong>
-</div>
-
-<div class="summary-line">
-<span>Delivery</span>
-<span>To be confirmed</span>
-</div>
-
-<div class="summary-line total">
-<span>Total</span>
-<span>${money(subtotal)}</span>
-</div>
-</section>
-
-<section class="checkout">
-<h2>DELIVERY DETAILS</h2>
-
-<form id="checkout-form">
-
-<label for="customer-name">FULL NAME *</label>
-<input id="customer-name" required placeholder="Your name">
-
-<label for="customer-phone">PHONE NUMBER *</label>
-<input id="customer-phone" type="tel" required inputmode="numeric"
-pattern="[6-9][0-9]{9}" maxlength="10"
-placeholder="10-digit mobile number">
-
-<label for="customer-address">FULL ADDRESS *</label>
-<textarea id="customer-address" required
-placeholder="House number, building, street, area"></textarea>
-
-<label for="customer-pincode">PINCODE *</label>
-<input id="customer-pincode" required pattern="[0-9]{6}"
-maxlength="6" placeholder="6-digit pincode">
-
-<p id="checkout-message" class="message"></p>
-
-<button type="submit" class="primary">
-PLACE ORDER ON WHATSAPP
-</button>
-
-</form>
-</section>
-
-</div>
-</div>`;
-
-document.getElementById("checkout-form")
-.addEventListener("submit",placeOrder);
-
-const phone=document.getElementById("customer-phone");
-
-phone.addEventListener("input",()=>{
-phone.value=phone.value.replace(/\D/g,"").slice(0,10);
-
-const m=document.getElementById("checkout-message");
-
-m.textContent=phone.value&&!/^[6-9][0-9]{9}$/.test(phone.value)
-?"Please enter a valid 10-digit Indian mobile number.":"";
-});
-}
-
-function changeQuantity(i,change){
-
-const c=getCart();
-const item=c[i];
-
-if(!item)return;
-
-const q=Number(item.quantity||1)+change;
-
-if(q<1)return;
-
-item.quantity=q;
-saveCart(c);
-}
-
-function removeItem(i){
-const c=getCart();
-c.splice(i,1);
-saveCart(c);
-}
+function changeQuantity(i,change){const c=getCart(),item=c[i];if(!item||item.isCombo)return;const q=Number(item.quantity||1)+change;if(q<1)return;item.quantity=q;saveCart(c)}
+function removeItem(i){const c=getCart();c.splice(i,1);saveCart(c)}
 
 function placeOrder(e){
+ e.preventDefault();
 
-e.preventDefault();
+ const cart=getCart();
+ if(!cart.length)return;
 
-const cart=getCart();
-if(!cart.length)return;
+ const pricing=calculateCartPricing(cart);
 
-const name=document.getElementById("customer-name").value.trim();
-const phone=document.getElementById("customer-phone").value.trim();
-const address=document.getElementById("customer-address").value.trim();
-const pin=document.getElementById("customer-pincode").value.trim();
-const msg=document.getElementById("checkout-message");
+ const name=document.getElementById("customer-name").value.trim();
+ const phone=document.getElementById("customer-phone").value.trim();
+ const address=document.getElementById("customer-address").value.trim();
+ const pin=document.getElementById("customer-pincode").value.trim();
+ const msg=document.getElementById("checkout-message");
 
-if(!/^[6-9][0-9]{9}$/.test(phone)){
-msg.textContent="Please enter a valid 10-digit Indian mobile number.";
-return;
+ if(!/^[6-9][0-9]{9}$/.test(phone)){
+  msg.textContent="Please enter a valid 10-digit Indian mobile number.";
+  return;
+ }
+
+ if(!/^[0-9]{6}$/.test(pin)){
+  msg.textContent="Enter a valid 6-digit pincode.";
+  return;
+ }
+
+ let text="Hello GUرOOR! I want to place an order.\n\n";
+ text+="CUSTOMER DETAILS\n";
+ text+="Name: "+name+"\n";
+ text+="Phone: "+phone+"\n";
+ text+="Address: "+address+"\n";
+ text+="Pincode: "+pin+"\n\n";
+ text+="ORDER ITEMS\n";
+
+ cart.forEach((item,i)=>{
+  const line=itemLineTotal(item);
+
+  text+=(i+1)+". "+item.name+"\n";
+
+  if(item.isCombo){
+   text+="COMBO: PICK ANY 3\n";
+   (item.comboItems||[]).forEach((x,j)=>{
+    text+="  "+(j+1)+". "+x.name+"\n";
+    text+="     Colour: "+x.color+"\n";
+    text+="     Size: "+x.size+"\n";
+   });
+  }else{
+   text+="Color: "+item.color+"\n";
+   text+="Size: "+item.size+"\n";
+   text+="Quantity: "+item.quantity+"\n";
+  }
+
+  text+="Original Price: "+money(line)+"\n\n";
+ });
+
+ text+="Original Subtotal: "+money(pricing.originalSubtotal)+"\n";
+
+ if(pricing.discount>0){
+  text+="Pick Any 3 Discount: -"+money(pricing.discount)+"\n";
+ }
+
+ text+="Final Subtotal: "+money(pricing.subtotal)+"\n";
+ text+="Delivery charges: To be confirmed\n\n";
+ text+="Please confirm availability and delivery charges.";
+
+ window.open("https://wa.me/"+WHATSAPP_NUMBER+"?text="+encodeURIComponent(text),"_blank");
 }
 
-if(!/^[0-9]{6}$/.test(pin)){
-msg.textContent="Enter a valid 6-digit pincode.";
-return;
+async function initCart(){
+ if(typeof supabaseClient==="undefined"){
+  console.error("Supabase client not found.");
+  renderCart();
+  return;
+ }
+
+ await loadComboOffer();
+ renderCart();
 }
 
-let total=0;
-
-let text="Hello GUرOOR! I want to place an order.\n\n";
-text+="CUSTOMER DETAILS\n";
-text+="Name: "+name+"\n";
-text+="Phone: "+phone+"\n";
-text+="Address: "+address+"\n";
-text+="Pincode: "+pin+"\n\n";
-text+="ORDER ITEMS\n";
-
-cart.forEach((item,i)=>{
-
-const line=itemLineTotal(item);
-total+=line;
-
-text+=(i+1)+". "+item.name+"\n";
-text+="Color: "+item.color+"\n";
-text+="Size: "+item.size+"\n";
-text+="Quantity: "+item.quantity+"\n";
-text+="Price: "+money(line)+"\n\n";
-
-});
-
-text+="Subtotal: "+money(total)+"\n";
-text+="Delivery charges: To be confirmed\n\n";
-text+="Please confirm availability and delivery charges.";
-
-window.open(
-"https://wa.me/"+WHATSAPP_NUMBER+"?text="+encodeURIComponent(text),
-"_blank"
-);
-}
-
-renderCart();
+initCart();
 </script>
-
 </body>
 </html>
