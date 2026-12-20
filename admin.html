@@ -3665,12 +3665,16 @@ async function loadOfferProducts() {
     label.style.display = "block";
     label.style.margin = "10px 0";
 
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.className = "offer-product-checkbox";
-    checkbox.value = product.id;
-    checkbox.style.width = "auto";
-    checkbox.style.marginRight = "8px";
+   const checkbox = document.createElement("input");
+checkbox.type = "checkbox";
+checkbox.setAttribute("type", "checkbox");
+checkbox.className = "offer-product-checkbox";
+checkbox.value = product.id;
+checkbox.style.width = "16px";
+checkbox.style.height = "16px";
+checkbox.style.padding = "0";
+checkbox.style.margin = "0 8px 0 0";
+checkbox.style.verticalAlign = "middle";
 
     const name = document.createElement("span");
     name.textContent =
