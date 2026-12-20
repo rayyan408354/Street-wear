@@ -102,10 +102,7 @@ const discount = activeComboOffer && comboCount > 0
     ? Math.max(0, originalComboTotal - (comboCount * comboPrice))
     : 0;
 
-  const discount = comboCount > 0
-    ? originalComboTotal - (comboCount * comboPrice)
-    : 0;
-
+ 
   const originalSubtotal = cart.reduce(
     (sum, item) => sum + itemLineTotal(item), 0
   );
