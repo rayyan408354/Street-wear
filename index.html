@@ -13,7 +13,9 @@ content="Shop GUرOOR — premium oversized streetwear and Gen-Z oversized T-shi
 
 <meta name="robots" content="index, follow">
 
-<link rel="canonical" href="https://guroor.store/">
+<link rel="canonical"
+href="https://rayyan408354.github.io/Street-wear/">
+
 <!-- Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -2050,6 +2052,7 @@ transform .5s ease;
 </div>
 
 
+  
 <!-- ==============================
      TRUST STRIP
 ================================ -->
@@ -2152,7 +2155,25 @@ transform .5s ease;
 <!-- ==============================
      ABOUT
 ================================ -->
+<!-- ==============================
+     ACTIVE OFFERS
+================================ -->
 
+<section class="brand-section" id="offers">
+
+  <div class="brand-content">
+
+    <small>EXCLUSIVE DEALS</small>
+
+    <h2>GUرOOR OFFERS</h2>
+
+    <div id="homepage-offers">
+      Loading offers...
+    </div>
+
+  </div>
+
+</section>
 <section
   class="brand-section"
   id="about"
@@ -4228,7 +4249,7 @@ const sizeHTML = sizes.map(function(size) {
 <div class="product-colors">
 
   ${
-   (product.color || "Default")
+    (product.color || "Guroor")
       .split(",")
       .map(function(color) {
 
@@ -4328,7 +4349,140 @@ const sizeHTML = sizes.map(function(size) {
 
 }
 
+/* ==================================================
+   LOAD HOMEPAGE OFFERS
+================================================== */
 
+async function loadHomepageOffers() {
+
+  const container =
+    document.getElementById("homepage-offers");
+
+  if (!container) return;
+
+  try {
+
+    const { data: offers, error } =
+      await supabaseClient
+        .from("offers")
+        .select("*")
+        .eq("is_active", true)
+        .order("priority", { ascending: false });
+
+    if (error) throw error;
+
+    if (!offers || offers.length === 0) {
+      container.innerHTML =
+        "<p>No active offers right now. Stay tuned!</p>";
+      return;
+    }
+
+    const { data: offerProducts, error: mappingError } =
+      await supabaseClient
+        .from("offer_products")
+        .select("offer_id, product_id");
+
+    if (mappingError) throw mappingError;
+
+    const { data: products, error: productError } =
+      await supabaseClient
+        .from("product")
+        .select("id, name, Price, image_url");
+
+    if (productError) throw productError;
+
+    const { data: images, error: imageError } =
+      await supabaseClient
+        .from("product_images")
+        .select("product_id, image_url");
+
+    if (imageError) throw imageError;
+
+    container.innerHTML = "";
+
+    offers.forEach(function(offer) {
+
+      const selectedIds =
+        (offerProducts || [])
+          .filter(function(item) {
+            return String(item.offer_id) === String(offer.id);
+          })
+          .map(function(item) {
+            return String(item.product_id);
+          });
+
+      const selectedProducts =
+        (products || []).filter(function(product) {
+          return selectedIds.includes(String(product.id));
+        });
+
+      let offerText = "";
+
+      if (offer.offer_type === "percentage") {
+        offerText = offer.offer_value + "% OFF";
+      } else if (offer.offer_type === "flat") {
+        offerText = "₹" + offer.offer_value + " OFF";
+      } else if (offer.offer_type === "pick_any") {
+        offerText = "PICK ANY " + offer.min_quantity;
+      } else if (offer.offer_type === "fixed_combo") {
+        offerText = "SPECIAL COMBO ₹" + offer.offer_value;
+      } else if (offer.offer_type === "buy_x_get_y") {
+        offerText = "BUY " + offer.buy_quantity +
+          " GET " + offer.free_quantity + " FREE";
+      }
+
+      const card = document.createElement("div");
+      card.className = "homepage-offer-card";
+
+      const photosHTML =
+        selectedProducts.map(function(product) {
+
+          const productImages = (images || [])
+            .filter(function(image) {
+              return String(image.product_id) === String(product.id);
+            })
+            .map(function(image) {
+              return image.image_url;
+            });
+
+          const photo = productImages[0] || product.image_url;
+
+          return `
+            <div class="homepage-offer-product">
+              ${
+                photo
+                  ? `<img src="${photo}" alt="${product.name || "GUرOOR product"}">`
+                  : ""
+              }
+              <span>${product.name || ""}</span>
+            </div>
+          `;
+
+        }).join("");
+
+      card.innerHTML = `
+        <h3>${offer.title}</h3>
+        <p>${offer.description || ""}</p>
+        <strong>${offerText}</strong>
+        <div class="homepage-offer-products">
+          ${photosHTML}
+        </div>
+      `;
+
+      container.appendChild(card);
+
+    });
+
+  } catch (error) {
+
+    console.error("Homepage offers error:", error);
+
+    container.innerHTML =
+      "<p>Unable to load offers.</p>";
+
+  }
+
+}
 /* ==================================================
    SEARCH
 ================================================== */
@@ -4464,13 +4618,16 @@ document.addEventListener(
     updateCart();
 
 
-    /* LOAD PRODUCTS */
+   /* LOAD PRODUCTS */
 
-    loadCustomerProducts();
+loadCustomerProducts();
+
+/* LOAD ACTIVE OFFERS */
+
+loadHomepageOffers();
 
 
-    /* OPEN BAG IF URL HAS #cart */
-
+/* OPEN BAG IF URL HAS #cart */
     if (
       window.location.hash === "#cart"
     ) {
