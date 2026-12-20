@@ -2673,8 +2673,10 @@ All rights reserved.
 
 let cart = [];
 
-let customerLatitude = null;
+let activeComboOffer = null;
+let eligibleProductIds = [];
 
+let customerLatitude = null;
 let customerLongitude = null;
 
 
@@ -3074,15 +3076,42 @@ function updateCart() {
 
 
   items.innerHTML = "";
+total = cart.reduce(function(sum, item) {
+  return sum + (Number(item.price) * Number(item.quantity));
+}, 0);
 
+if (activeComboOffer && eligibleProductIds.length > 0) {
+
+  const eligiblePrices = [];
+
+  cart.forEach(function(item) {
+    if (eligibleProductIds.includes(String(item.productId))) {
+      for (let i = 0; i < Number(item.quantity); i++) {
+        eligiblePrices.push(Number(item.price));
+      }
+    }
+  });
+
+  const comboCount = Math.floor(eligiblePrices.length / 3);
+  let originalComboTotal = 0;
+
+  for (let i = 0; i < comboCount * 3; i++) {
+    originalComboTotal += eligiblePrices[i];
+  }
+
+  const discount = Math.max(
+    0,
+    originalComboTotal -
+    (comboCount * Number(activeComboOffer.offer_value))
+  );
+
+  total -= discount;
+}
 
   cart.forEach(
     function(item, index) {
 
-      total +=
-        item.price *
-        item.quantity;
-
+      
 
       const div =
         document.createElement(
@@ -4452,7 +4481,22 @@ async function loadHomepageOffers() {
         .select("product_id, image_url");
 
     if (imageError) throw imageError;
+const comboOffer = offers.find(function(offer) {
+  return offer.offer_type === "fixed_combo" &&
+         Number(offer.min_quantity) === 3;
+});
 
+if (comboOffer) {
+  activeComboOffer = comboOffer;
+
+  eligibleProductIds = (offerProducts || [])
+    .filter(function(item) {
+      return String(item.offer_id) === String(comboOffer.id);
+    })
+    .map(function(item) {
+      return String(item.product_id);
+    });
+}
     container.innerHTML = "";
 
     offers.forEach(function(offer) {
