@@ -40,7 +40,7 @@ async function loadComboOffer() {
     .from("offers")
     .select("*")
     .eq("is_active", true)
-    .eq("offer_type", "fixed_combo")
+    .eq("offer_type", "pick_any")
     .eq("min_quantity", 3)
     .order("priority", { ascending: false })
     .limit(1)
