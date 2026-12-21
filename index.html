@@ -4502,25 +4502,7 @@ if (comboOffer) {
   console.log("ELIGIBLE PRODUCT IDS:", eligibleProductIds);
 }
     container.innerHTML = "";
-     const comboOffer = offers.find(function(offer) {
-  return offer.offer_type === "fixed_combo" &&
-         Number(offer.min_quantity) === 3;
-});
-
-activeComboOffer = comboOffer || null;
-
-eligibleProductIds = comboOffer
-  ? (offerProducts || [])
-      .filter(function(item) {
-        return String(item.offer_id) === String(comboOffer.id);
-      })
-      .map(function(item) {
-        return String(item.product_id);
-      })
-  : [];
-
-console.log("Active combo offer:", activeComboOffer);
-console.log("Eligible product IDs:", eligibleProductIds);
+     
 
     offers.forEach(function(offer) {
 
