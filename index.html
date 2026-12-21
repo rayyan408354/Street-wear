@@ -4483,7 +4483,7 @@ async function loadHomepageOffers() {
 
     if (imageError) throw imageError;
 const comboOffer = offers.find(function(offer) {
-  return offer.offer_type === "fixed_combo" &&
+  return offer.offer_type === "pick_any" &&
          Number(offer.min_quantity) === 3;
 });
 
